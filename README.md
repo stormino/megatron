@@ -174,7 +174,11 @@ java -jar target/megatron-*-cli.jar --help
 ```bash
 mvn verify          # build + tests
 mvn -Pcli verify    # also the runnable CLI jar
+JAZZER_FUZZ=1 mvn test -Dtest='MegaLinksFuzzTest#parseArbitraryUrl'   # fuzz one target
 ```
+
+Parsers of untrusted input have [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzz
+tests. A normal build replays their saved inputs; the **Fuzz** workflow fuzzes them weekly.
 
 ## Versioning and releases
 
