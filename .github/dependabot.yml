@@ -17,3 +17,14 @@ updates:
       interval: weekly
     labels:
       - dependencies
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - documentation
+    groups:
+      docs-tools:
+        patterns:
+          - "*"
