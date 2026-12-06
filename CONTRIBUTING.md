@@ -61,6 +61,9 @@ Branch from `main` and name the branch after the kind of change:
   `DownloadListener` / `DownloadControl` are usable on their own, so changes to them count as API
   changes too.
 - Add Javadoc to new public types and methods.
+- Keep the build free of compiler warnings. `javac` runs with `-Xlint:all` and any warning fails
+  the build. Fix the cause; if a warning is a false positive, suppress it on the narrowest element
+  with `@SuppressWarnings("<lint>")` and a comment saying why.
 - Do not add dependencies lightly: the library is meant to be embedded. Explain any new dependency
   in the pull request.
 
