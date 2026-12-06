@@ -3,8 +3,13 @@ name: Release
 # Cuts a release from main:
 #   1. sets the pom to X.Y.Z, runs the full build and tests
 #   2. signs X.Y.Z and publishes it to Maven Central (snapshots stay on GitHub Packages, see ci.yml)
-#   3. commits "Release X.Y.Z", tags vX.Y.Z, creates the GitHub Release (notes + jars)
-#   4. moves main to the next -SNAPSHOT version
+#   3. commits "Release X.Y.Z", tags vX.Y.Z, commits the next -SNAPSHOT version and pushes all of
+#      it to main in one atomic push
+#   4. creates the GitHub Release (notes + signed jars)
+#
+# main is protected by a ruleset (pull requests and passing checks required). The workflow pushes
+# with the RELEASE_DEPLOY_KEY deploy key, which the ruleset lets bypass those rules; nothing else
+# can push to main directly.
 on:
   workflow_dispatch:
     inputs:
@@ -32,11 +37,21 @@ jobs:
       contents: write
 
     steps:
+      - name: Check the deploy key is configured
+        env:
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          if [ -z "$RELEASE_DEPLOY_KEY" ]; then
+            echo "::error::Secret RELEASE_DEPLOY_KEY is missing: the release cannot push to the protected main branch"
+            exit 1
+          fi
+
+      # Pushes made with the deploy key go over SSH and bypass the main ruleset.
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -111,11 +126,17 @@ jobs:
             gpg --batch --verify "target/$f.asc" "target/$f"
           done
 
-      - name: Commit and tag release
+      # One atomic push for the release commit, its tag and the next snapshot: deploy-key pushes
+      # trigger workflows, so CI only ever sees main at a -SNAPSHOT version.
+      - name: Commit, tag and push
         run: |
-          git commit -am "Release ${{ steps.versions.outputs.version }}"
-          git tag -a "v${{ steps.versions.outputs.version }}" -m "Release ${{ steps.versions.outputs.version }}"
-          git push origin HEAD:main "v${{ steps.versions.outputs.version }}"
+          V=${{ steps.versions.outputs.version }}
+          NEXT=${{ steps.versions.outputs.next }}
+          git commit -am "Release $V"
+          git tag -a "v$V" -m "Release $V"
+          mvn -B -ntp versions:set -DgenerateBackupFiles=false -DnewVersion="$NEXT"
+          git commit -am "Prepare for next development iteration ($NEXT)"
+          git push --atomic origin HEAD:main "v$V"
 
       - name: Create GitHub Release
         env:
@@ -127,9 +148,3 @@ jobs:
             ASSETS+=("target/$f" "target/$f.asc")
           done
           gh release create "v$V" --verify-tag --generate-notes --title "Megatron $V" "${ASSETS[@]}"
-
-      - name: Prepare next development version
-        run: |
-          mvn -B -ntp versions:set -DgenerateBackupFiles=false -DnewVersion=${{ steps.versions.outputs.next }}
-          git commit -am "Prepare for next development iteration (${{ steps.versions.outputs.next }})"
-          git push origin HEAD:main
