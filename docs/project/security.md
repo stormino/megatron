@@ -14,3 +14,5 @@ never in a public issue. The full policy, with supported versions, response time
   SHA, and the project is rated by
   [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/stormino/megatron).
 - **Signed releases:** artifacts on Maven Central and on GitHub Releases are GPG-signed.
+- **OpenSSF Best Practices:** the project's self-assessment against the
+  [OpenSSF Best Practices criteria](https://www.bestpractices.dev/projects/17595) is public.
