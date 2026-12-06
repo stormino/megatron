@@ -1,6 +1,8 @@
 # Megatron
 
 [![CI](https://github.com/stormino/megatron/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stormino/megatron/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/stormino/megatron/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/stormino/megatron/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/stormino/megatron/badge)](https://scorecard.dev/viewer/?uri=github.com/stormino/megatron)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.stormino/megatron)](https://central.sonatype.com/artifact/io.github.stormino/megatron)
 [![Javadoc](https://javadoc.io/badge2/io.github.stormino/megatron/javadoc.svg)](https://javadoc.io/doc/io.github.stormino/megatron)
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](https://openjdk.org/projects/jdk/21/)
@@ -200,6 +202,10 @@ version with `-SNAPSHOT`. Only the **Release** workflow produces release version
 - Secrets: `CENTRAL_USERNAME`/`CENTRAL_PASSWORD` (Central Portal user token), `GPG_PRIVATE_KEY`
   and `GPG_PASSPHRASE` (release signing key `5286EA87694CD48A17B69D7279F90E229AB978F1`).
 - **Dependabot** opens weekly pull requests for Maven dependencies and GitHub Actions.
+- **CodeQL** (`.github/workflows/codeql.yml`) scans the Java code and the workflows on every pull
+  request, every push to `main` and weekly. **Scorecard** (`.github/workflows/scorecard.yml`) rates
+  supply-chain practices weekly and on pushes to `main`. Findings of both show under
+  *Security → Code scanning*.
 
 Which number to bump:
 - **major**: breaking change to the public API;
