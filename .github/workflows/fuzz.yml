@@ -1,9 +1,10 @@
 name: Fuzz
 
-# Runs each Jazzer @FuzzTest in fuzzing mode for its maxDuration (5 minutes). Regular CI only
-# replays the committed inputs under src/test/resources/**/*FuzzTestInputs/. A finding fails
-# the job; the crashing input is uploaded as an artifact. Commit it next to the other inputs
-# (renamed, e.g. regression-<what-it-breaks>) together with the fix.
+# Runs each Jazzer @FuzzTest (src/fuzz/java) in fuzzing mode for its maxDuration (5 minutes).
+# Regular CI only replays the committed inputs under src/fuzz/resources/**/*FuzzTestInputs/.
+# A finding fails the job; Jazzer writes the crashing input as crash-<hash> in the working
+# directory and it is uploaded as an artifact. Commit it next to the other inputs of that
+# target (renamed, e.g. regression-<what-it-breaks>) together with the fix.
 on:
   schedule:
     - cron: '17 3 * * 0'   # weekly
@@ -54,6 +55,6 @@ jobs:
         with:
           name: findings-${{ strategy.job-index }}
           path: |
-            src/test/resources/**/crash-*
+            crash-*
             target/surefire-reports/
           retention-days: 14
