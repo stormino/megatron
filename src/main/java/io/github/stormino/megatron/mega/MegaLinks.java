@@ -104,7 +104,14 @@ public final class MegaLinks {
         if (segments.isEmpty()) {
             return Optional.empty();
         }
-        Long size = m.group(4) != null ? Long.parseLong(m.group(4)) : null;
+        Long size = null;
+        if (m.group(4) != null) {
+            try {
+                size = Long.parseLong(m.group(4));
+            } catch (NumberFormatException e) {
+                return Optional.empty(); // size does not fit in a long: not a URL we built
+            }
+        }
         return Optional.of(new FolderJobLink(m.group(1), m.group(2), m.group(5), segments, size));
     }
 

@@ -1,0 +1,59 @@
+name: Fuzz
+
+# Runs each Jazzer @FuzzTest in fuzzing mode for its maxDuration (5 minutes). Regular CI only
+# replays the committed inputs under src/test/resources/**/*FuzzTestInputs/. A finding fails
+# the job; the crashing input is uploaded as an artifact. Commit it next to the other inputs
+# (renamed, e.g. regression-<what-it-breaks>) together with the fix.
+on:
+  schedule:
+    - cron: '17 3 * * 0'   # weekly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - MegaLinksFuzzTest#parseArbitraryUrl
+          - MegaLinksFuzzTest#folderJobRoundTrip
+          - MegaCryptoFuzzTest#decryptArbitraryAttributes
+          - MegaCryptoFuzzTest#attributesRoundTrip
+          - FileNamesFuzzTest#sanitizeFileName
+          - FileNamesFuzzTest#sanitizeFolderName
+          - ProxyParsingFuzzTest#parseProxyListBody
+          - ProxyParsingFuzzTest#parseProxySpec
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Fuzz
+        env:
+          JAZZER_FUZZ: '1'
+          TARGET: ${{ matrix.target }}
+        run: mvn -B -ntp test -Dtest="$TARGET" -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Upload findings
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: findings-${{ strategy.job-index }}
+          path: |
+            src/test/resources/**/crash-*
+            target/surefire-reports/
+          retention-days: 14
