@@ -17,13 +17,16 @@ Everyone taking part follows the
 
 ## Working on the docs
 
-This site is built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) from the
-`docs/` folder.
+This site is built with [Zensical](https://zensical.org) from the `docs/` folder; the
+configuration is in `zensical.toml`.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install --require-hashes -r docs/requirements.txt
-.venv/bin/mkdocs serve
+.venv/bin/pip install --require-hashes -r requirements/docs.txt
+.venv/bin/zensical serve
 ```
+
+`requirements/docs.txt` is locked with hashes. To change the tools, edit `requirements/docs.in`
+and run `pip-compile --generate-hashes --strip-extras -o requirements/docs.txt requirements/docs.in`.
 
 Every page has an edit button that opens it on GitHub.

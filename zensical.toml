@@ -1,0 +1,90 @@
+# Documentation site, built with Zensical (https://zensical.org) from docs/.
+# Preview: zensical serve   Build: zensical build --strict
+
+[project]
+site_name = "Megatron"
+site_description = "Java 21 library that downloads public Mega.nz files and folders through a rotating pool of proxies, one proxy per chunk."
+site_url = "https://stormino.github.io/megatron/"
+repo_url = "https://github.com/stormino/megatron"
+repo_name = "stormino/megatron"
+edit_uri = "edit/main/docs/"
+copyright = "MIT License · Portions derive from mega-downloader-proxy-rotator (MIT, © SuperPHaze)"
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "Guides" = [
+    { "Downloading" = "guides/downloading.md" },
+    { "Links and file names" = "guides/links.md" },
+    { "Proxies" = "guides/proxies.md" },
+    { "Tuning" = "guides/tuning.md" },
+    { "Command line" = "guides/cli.md" },
+  ] },
+  { "How it works" = "how-it-works.md" },
+  { "Reference" = [
+    { "API (Javadoc)" = "reference/api.md" },
+    { "Known limitations" = "reference/limitations.md" },
+  ] },
+  { "Project" = [
+    { "Contributing" = "project/contributing.md" },
+    { "Security" = "project/security.md" },
+    { "Releases" = "project/releases.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "material/download-network"
+repo = "fontawesome/brands/github"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "deep-purple"
+accent = "amber"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "deep-purple"
+accent = "amber"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/stormino/megatron"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true

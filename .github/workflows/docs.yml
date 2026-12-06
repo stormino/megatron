@@ -1,6 +1,6 @@
 name: Docs
 
-# Builds the MkDocs site from docs/ plus the Javadoc of main (under /api/) and deploys it to
+# Builds the Zensical site from docs/ plus the Javadoc of main (under /api/) and deploys it to
 # GitHub Pages on pushes to main. Pull requests only build, with --strict, to catch broken links.
 on:
   push:
@@ -8,7 +8,8 @@ on:
       - main
     paths:
       - docs/**
-      - mkdocs.yml
+      - zensical.toml
+      - requirements/docs.txt
       - src/main/java/**
       - pom.xml
       - .github/workflows/docs.yml
@@ -17,7 +18,8 @@ on:
       - main
     paths:
       - docs/**
-      - mkdocs.yml
+      - zensical.toml
+      - requirements/docs.txt
       - src/main/java/**
       - pom.xml
       - .github/workflows/docs.yml
@@ -47,15 +49,13 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Install MkDocs (hash-locked)
+      - name: Install Zensical (hash-locked)
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install --require-hashes -r docs/requirements.txt
+          .venv/bin/pip install --require-hashes -r requirements/docs.txt
 
       - name: Build site
-        env:
-          NO_MKDOCS_2_WARNING: '1'
-        run: .venv/bin/mkdocs build --strict --site-dir site
+        run: .venv/bin/zensical build --strict --clean
 
       - name: Build Javadoc
         run: |
@@ -64,7 +64,7 @@ jobs:
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
 
@@ -82,4 +82,4 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

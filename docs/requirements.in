@@ -1,3 +1,0 @@
-# Documentation site build tools. Lock with:
-#   pip-compile --generate-hashes --strip-extras -o docs/requirements.txt docs/requirements.in
-mkdocs-material

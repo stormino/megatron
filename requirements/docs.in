@@ -1,0 +1,3 @@
+# Documentation site build tools. Lock with:
+#   pip-compile --generate-hashes --strip-extras -o requirements/docs.txt requirements/docs.in
+zensical
