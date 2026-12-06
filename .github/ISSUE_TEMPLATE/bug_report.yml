@@ -1,0 +1,95 @@
+name: Bug report
+description: Something in Megatron doesn't work as documented.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search [existing issues](https://github.com/stormino/megatron/issues) first.
+
+        > [!WARNING]
+        > **Redact Mega keys and proxy credentials.** The part of a Mega link after `#` is the decryption key:
+        > write `https://mega.nz/file/AbCdEfGh#<redacted>`. Replace `user:pass@` in proxy URLs as well.
+        > This applies to logs and stack traces too.
+
+        A small, empty proxy pool or slow free proxies on a given day are expected; see *Known limitations* in the README.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: A minimal code snippet or CLI command. Builder settings matter, so include them.
+      render: java
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Megatron version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: usage
+    attributes:
+      label: How do you use Megatron?
+      options:
+        - As a library
+        - CLI jar
+    validations:
+      required: true
+  - type: dropdown
+    id: proxies
+    attributes:
+      label: Proxy setup
+      options:
+        - Scraped pool (default)
+        - Own static proxy list
+        - Not relevant (e.g. link parsing)
+    validations:
+      required: true
+  - type: dropdown
+    id: link-type
+    attributes:
+      label: Link type
+      options:
+        - File link
+        - Folder link
+        - Folder link with a selected file or subfolder
+        - Legacy (#! or #F!) link
+        - Not relevant
+  - type: input
+    id: java
+    attributes:
+      label: Java version
+      description: Output of `java -version` (first line is enough).
+      placeholder: openjdk version "21.0.5"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04, macOS 15, Windows 11, Docker image ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and stack traces
+      description: Relevant output, with keys and credentials redacted. It is formatted as code automatically.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed Mega keys and proxy credentials from everything above.
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true

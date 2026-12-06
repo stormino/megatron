@@ -1,5 +1,11 @@
 # Megatron
 
+[![CI](https://github.com/stormino/megatron/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stormino/megatron/actions/workflows/ci.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.stormino/megatron)](https://central.sonatype.com/artifact/io.github.stormino/megatron)
+[![Javadoc](https://javadoc.io/badge2/io.github.stormino/megatron/javadoc.svg)](https://javadoc.io/doc/io.github.stormino/megatron)
+[![Java 21](https://img.shields.io/badge/Java-21-blue)](https://openjdk.org/projects/jdk/21/)
+[![License: MIT](https://img.shields.io/github/license/stormino/megatron)](LICENSE)
+
 Java 21 library that downloads public **Mega.nz** files and folders through a rotating pool of
 free proxies. Each file is split into fixed-size chunks that are fetched in parallel, each one
 through a **different proxy**, decrypted on the fly and written straight to disk.
@@ -220,8 +226,14 @@ While the version is `0.x`, minor releases may still break the API.
   those could open an HTTPS tunnel to Mega (most refuse `CONNECT` or require a login). Expect a pool
   of tens of proxies from 12,000 candidates. That was still enough for 165 MB at up to 7 MB/s.
 
+## Contributing and support
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). For questions and bug reports, see [SUPPORT.md](SUPPORT.md).
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE). Portions derive from
 [mega-downloader-proxy-rotator](https://github.com/SuperPHaze/mega-downloader-proxy-rotator)
-(MIT, © SuperPHaze).
+(MIT, © SuperPHaze); see [NOTICE](NOTICE).
