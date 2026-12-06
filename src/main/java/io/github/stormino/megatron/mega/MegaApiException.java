@@ -10,6 +10,8 @@ import io.github.stormino.megatron.MegatronException;
  */
 public class MegaApiException extends MegatronException {
 
+    private static final long serialVersionUID = 1L;
+
     private final int apiCode;
 
     public MegaApiException(String message) {

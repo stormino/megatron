@@ -6,6 +6,8 @@ package io.github.stormino.megatron.download;
  */
 public class IntegrityException extends DownloadException {
 
+    private static final long serialVersionUID = 1L;
+
     public IntegrityException(String message) {
         super(message);
     }

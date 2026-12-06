@@ -151,6 +151,8 @@ public final class ParallelDownloader {
 
     /** Thrown inside workers when the transfer must stop (abort or cancellation). */
     private static final class StopException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
         StopException(String message) {
             super(message, null, false, false);
         }

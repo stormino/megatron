@@ -8,6 +8,8 @@ import io.github.stormino.megatron.MegatronException;
  */
 public class DownloadException extends MegatronException {
 
+    private static final long serialVersionUID = 1L;
+
     public DownloadException(String message) {
         super(message);
     }
