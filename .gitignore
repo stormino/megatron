@@ -11,3 +11,4 @@ site/
 .venv/
 .cache/
 .cifuzz-corpus/
+/crash-*

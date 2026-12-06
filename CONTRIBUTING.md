@@ -71,15 +71,19 @@ Branch from `main` and name the branch after the kind of change:
   `FakeSocks4Server`) and `.test` host names. CI must stay deterministic and must not depend on
   Mega or on free proxies being up.
 - Code that parses untrusted input (links, Mega responses, proxy lists, node names) has
-  [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzz tests (`*FuzzTest`). A normal
-  build replays their committed inputs under `src/test/resources/**/*FuzzTestInputs/`. To fuzz one
+  [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzz tests (`*FuzzTest`) in
+  `src/fuzz/java`. They are ordinary test sources (registered by `build-helper-maven-plugin`) kept
+  out of `src/test`, which OpenSSF Scorecard ignores when it looks for fuzzers. A normal build
+  replays their committed inputs under `src/fuzz/resources/**/*FuzzTestInputs/`. To fuzz one
   target locally:
 
   ```bash
   JAZZER_FUZZ=1 mvn test -Dtest='FileNamesFuzzTest#sanitizeFileName'
   ```
 
-  When fuzzing finds a bug, keep the `crash-*` input next to the others under a descriptive name
+  When fuzzing finds a bug, Jazzer writes the input as `crash-<hash>` in the working directory.
+  Move it next to that target's inputs
+  (`src/fuzz/resources/<package>/<Class>Inputs/<method>/`) under a descriptive name
   (`regression-<what-it-breaks>`) and commit it with the fix. The **Fuzz** workflow fuzzes every
   target weekly.
 - Run `mvn -Pcli verify` before pushing.
