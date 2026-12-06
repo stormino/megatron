@@ -1,0 +1,2 @@
+{"type":"http","host":"1.2.3.4","port":8080}
+{"type":"socks5","host":"5.6.7.8","port":1080}

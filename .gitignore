@@ -10,3 +10,4 @@ pom.xml.versionsBackup
 site/
 .venv/
 .cache/
+.cifuzz-corpus/
