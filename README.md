@@ -189,7 +189,8 @@ version with `-SNAPSHOT`. Only the **Release** workflow produces release version
   2. signs `X.Y.Z` with the release GPG key and publishes it to Maven Central, waiting until
      Central has validated and published it (releases on Central are permanent);
   3. commits `Release X.Y.Z`, tags `vX.Y.Z` and creates the GitHub Release, with notes generated
-     from merged pull requests and the jars attached;
+     from merged pull requests and the jars attached, each with a detached GPG signature
+     (`.asc`) made with the release key;
   4. moves `main` to the next `-SNAPSHOT` version (the next patch by default; `next_version`
      overrides it).
 
@@ -201,7 +202,8 @@ version with `-SNAPSHOT`. Only the **Release** workflow produces release version
   it without publishing. Run it after changing the pom, the signing key or the credentials.
 - Secrets: `CENTRAL_USERNAME`/`CENTRAL_PASSWORD` (Central Portal user token), `GPG_PRIVATE_KEY`
   and `GPG_PASSPHRASE` (release signing key `5286EA87694CD48A17B69D7279F90E229AB978F1`).
-- **Dependabot** opens weekly pull requests for Maven dependencies and GitHub Actions.
+- **Dependabot** opens weekly pull requests for Maven dependencies and GitHub Actions. Actions
+  are pinned by commit SHA with the version in a comment; Dependabot updates both.
 - **CodeQL** (`.github/workflows/codeql.yml`) scans the Java code and the workflows on every pull
   request, every push to `main` and weekly. **Scorecard** (`.github/workflows/scorecard.yml`) rates
   supply-chain practices weekly and on pushes to `main`. Findings of both show under
