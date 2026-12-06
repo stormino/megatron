@@ -208,7 +208,10 @@ version with `-SNAPSHOT`. Only the **Release** workflow produces release version
   path. It uploads a throwaway `0.0.0-check.N` version, waits for Central's validation and drops
   it without publishing. Run it after changing the pom, the signing key or the credentials.
 - Secrets: `CENTRAL_USERNAME`/`CENTRAL_PASSWORD` (Central Portal user token), `GPG_PRIVATE_KEY`
-  and `GPG_PASSPHRASE` (release signing key `5286EA87694CD48A17B69D7279F90E229AB978F1`).
+  and `GPG_PASSPHRASE` (release signing key `5286EA87694CD48A17B69D7279F90E229AB978F1`), and
+  `RELEASE_DEPLOY_KEY`: the private half of a write-enabled deploy key. `main` is protected by a
+  ruleset (pull requests and passing checks required) that only this deploy key may bypass, so the
+  Release workflow can push its commits and tag.
 - **Dependabot** opens weekly pull requests for Maven dependencies and GitHub Actions. Actions
   are pinned by commit SHA with the version in a comment; Dependabot updates both.
 - **CodeQL** (`.github/workflows/codeql.yml`) scans the Java code and the workflows on every pull
