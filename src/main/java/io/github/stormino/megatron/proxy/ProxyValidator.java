@@ -241,6 +241,7 @@ public final class ProxyValidator {
         }
     }
 
+    @SuppressWarnings("try") // the response is only opened to be closed: getting one is the check
     private boolean reachesMega(ProxyInfo proxy) {
         Request req = new Request.Builder().url(settings.megaUrl()).header("User-Agent", http.userAgent()).build();
         try (Response ignored = http.forProxy(proxy, settings.megaTimeout(), settings.megaTimeout(),
