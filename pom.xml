@@ -156,6 +156,7 @@
                 <configuration>
                     <doclint>none</doclint>
                     <quiet>true</quiet>
+                    <bottom><![CDATA[Copyright &#169; 2026 stormino. Released under the <a href="https://github.com/stormino/megatron/blob/main/LICENSE">MIT License</a>.]]></bottom>
                 </configuration>
                 <executions>
                     <execution>

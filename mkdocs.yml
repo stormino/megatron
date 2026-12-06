@@ -1,0 +1,89 @@
+site_name: Megatron
+site_description: Java 21 library that downloads public Mega.nz files and folders through a rotating pool of proxies, one proxy per chunk.
+site_url: https://stormino.github.io/megatron/
+repo_url: https://github.com/stormino/megatron
+repo_name: stormino/megatron
+edit_uri: edit/main/docs/
+copyright: MIT License · Portions derive from mega-downloader-proxy-rotator (MIT, © SuperPHaze)
+
+theme:
+  name: material
+  icon:
+    logo: material/download-network
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - content.tabs.link
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/stormino/megatron
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Guides:
+      - Downloading: guides/downloading.md
+      - Links and file names: guides/links.md
+      - Proxies: guides/proxies.md
+      - Tuning: guides/tuning.md
+      - Command line: guides/cli.md
+  - How it works: how-it-works.md
+  - Reference:
+      - API (Javadoc): reference/api.md
+      - Known limitations: reference/limitations.md
+  - Project:
+      - Contributing: project/contributing.md
+      - Security: project/security.md
+      - Releases: project/releases.md

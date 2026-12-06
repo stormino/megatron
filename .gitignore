@@ -7,3 +7,5 @@ downloads/
 *.progress.json
 dependency-reduced-pom.xml
 pom.xml.versionsBackup
+site/
+.venv/

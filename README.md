@@ -6,11 +6,14 @@
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.stormino/megatron)](https://central.sonatype.com/artifact/io.github.stormino/megatron)
 [![Javadoc](https://javadoc.io/badge2/io.github.stormino/megatron/javadoc.svg)](https://javadoc.io/doc/io.github.stormino/megatron)
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](https://openjdk.org/projects/jdk/21/)
+[![Docs](https://img.shields.io/badge/docs-stormino.github.io-blue)](https://stormino.github.io/megatron/)
 [![License: MIT](https://img.shields.io/github/license/stormino/megatron)](LICENSE)
 
 Java 21 library that downloads public **Mega.nz** files and folders through a rotating pool of
 free proxies. Each file is split into fixed-size chunks that are fetched in parallel, each one
 through a **different proxy**, decrypted on the fly and written straight to disk.
+
+**Documentation: [stormino.github.io/megatron](https://stormino.github.io/megatron/)**
 
 It is a port of the ideas in
 [mega-downloader-proxy-rotator](https://github.com/SuperPHaze/mega-downloader-proxy-rotator)
