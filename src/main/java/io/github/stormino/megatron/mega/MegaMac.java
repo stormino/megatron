@@ -40,6 +40,8 @@ public final class MegaMac {
             int n0 = (int) (key.nonce() >>> 32);
             int n1 = (int) key.nonce();
             IvParameterSpec iv = new IvParameterSpec(MegaCrypto.a32ToBytes(new int[]{n0, n1, n0, n1}));
+            // Mega protocol: the meta-MAC is a CBC-MAC per chunk, folded with single AES block
+            // operations (ECB on one block). Megatron only verifies it; the modes are not a choice.
             Cipher cbc = Cipher.getInstance("AES/CBC/NoPadding");
             Cipher ecb = Cipher.getInstance("AES/ECB/NoPadding");
             ecb.init(Cipher.ENCRYPT_MODE, aes);
