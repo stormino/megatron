@@ -366,7 +366,7 @@ public final class Megatron implements AutoCloseable {
 
     /** Stops the refresher and saves good proxies to the cache file (if configured). */
     @Override
-    public void close() {
+    public synchronized void close() {
         if (closed) {
             return;
         }
