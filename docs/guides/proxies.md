@@ -24,6 +24,13 @@ Megatron.builder()
         .build();
 ```
 
+### Parallel checks
+
+Each stage checks many proxies at the same time (200 in the first stage). On home routers with a
+small connection table this can stall other traffic while validation runs. Lower it with
+`ProxyValidator.Settings.defaults().withWorkers(50)` in `Builder.validatorSettings(...)`, or
+`--validate-workers 50` on the command line.
+
 ### Speed test
 
 The optional third stage downloads a small file through each proxy to measure its speed. Pair it
