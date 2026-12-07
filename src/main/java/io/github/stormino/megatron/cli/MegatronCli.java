@@ -7,6 +7,7 @@ import io.github.stormino.megatron.download.DownloadListener;
 import io.github.stormino.megatron.download.DownloadResult;
 import io.github.stormino.megatron.download.DownloadSettings;
 import io.github.stormino.megatron.proxy.ProxyInfo;
+import io.github.stormino.megatron.proxy.ProxyValidator;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,6 +29,7 @@ public final class MegatronCli {
         DownloadSettings.Builder settings = DownloadSettings.builder();
         int parallelFiles = 1;
         boolean httpsDownloads = true;
+        Integer validateWorkers = null;
         List<String> urls = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -40,6 +42,7 @@ public final class MegatronCli {
                 case "--no-cache" -> cache = null;
                 case "--direct-resolve" -> settings.resolveViaProxy(false);
                 case "--no-https" -> httpsDownloads = false;
+                case "--validate-workers" -> validateWorkers = Integer.parseInt(args[++i]);
                 case "-V", "--version" -> {
                     System.out.println("megatron " + Megatron.version());
                     return;
@@ -59,6 +62,8 @@ public final class MegatronCli {
                 .downloadSettings(settings.build())
                 .maxConcurrentFiles(parallelFiles)
                 .httpsDownloads(httpsDownloads)
+                .validatorSettings(validateWorkers == null ? ProxyValidator.Settings.defaults()
+                        : ProxyValidator.Settings.defaults().withWorkers(validateWorkers))
                 .cacheFile(cache)
                 .validationProgress((stage, done, total, alive) -> {
                     if (done % 100 == 0 || done == total) {
@@ -101,6 +106,8 @@ public final class MegatronCli {
                       --no-cache         do not read or write a proxy cache
                       --direct-resolve   resolve links without a proxy
                       --no-https         download file data over plain HTTP (still encrypted)
+                      --validate-workers N  proxies checked at once while validating (default: 200);
+                                         lower it if other traffic stalls during validation
                   -V, --version          print the version""");
     }
 

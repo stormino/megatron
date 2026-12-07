@@ -65,6 +65,19 @@ class ProxyValidatorTest {
     }
 
     @Test
+    void withWorkersCapsEveryStage() {
+        ProxyValidator.Settings s = ProxyValidator.Settings.defaults().withSpeedTest(true).withWorkers(50);
+        org.junit.jupiter.api.Assertions.assertEquals(50, s.aliveWorkers());
+        org.junit.jupiter.api.Assertions.assertEquals(50, s.megaWorkers());
+        org.junit.jupiter.api.Assertions.assertEquals(30, s.speedTestWorkers()); // already below the cap
+        org.junit.jupiter.api.Assertions.assertEquals(10,
+                ProxyValidator.Settings.defaults().withWorkers(10).speedTestWorkers());
+        org.junit.jupiter.api.Assertions.assertTrue(s.speedTest());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ProxyValidator.Settings.defaults().withWorkers(0));
+    }
+
+    @Test
     void recordsExitIpsAndDropsTransparentProxies() throws Exception {
         ProxyInfo a = proxy("1.1.1.1", true);
         ProxyInfo b = proxy("1.1.1.1", true);

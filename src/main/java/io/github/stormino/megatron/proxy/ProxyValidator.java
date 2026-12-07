@@ -70,6 +70,20 @@ public final class ProxyValidator {
                     exitIpCheck, exitIpUrl, exitIpTimeout);
         }
 
+        /**
+         * Same settings with at most {@code workers} proxies checked at the same time in every stage.
+         * Each check opens a connection, mostly to dead hosts; on home routers with a small
+         * connection table a high value (the alive stage defaults to 200) can stall other traffic.
+         */
+        public Settings withWorkers(int workers) {
+            if (workers < 1) {
+                throw new IllegalArgumentException("workers must be at least 1, got " + workers);
+            }
+            return new Settings(aliveUrl, aliveTimeout, workers, megaUrl, megaTimeout, workers, targetAlive,
+                    speedTest, speedTestUrl, speedTestBytes, speedTestTimeout, Math.min(speedTestWorkers, workers),
+                    speedAdmissionBps, exitIpCheck, exitIpUrl, exitIpTimeout);
+        }
+
         public Settings withExitIpCheck(boolean enabled) {
             return new Settings(aliveUrl, aliveTimeout, aliveWorkers, megaUrl, megaTimeout, megaWorkers, targetAlive,
                     speedTest, speedTestUrl, speedTestBytes, speedTestTimeout, speedTestWorkers, speedAdmissionBps,

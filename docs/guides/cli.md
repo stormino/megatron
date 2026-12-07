@@ -24,6 +24,8 @@ usage: megatron [options] <mega link>...
       --no-cache         do not read or write a proxy cache
       --direct-resolve   resolve links without a proxy
       --no-https         download file data over plain HTTP (still encrypted)
+      --validate-workers N  proxies checked at once while validating (default: 200);
+                         lower it if other traffic stalls during validation
   -V, --version          print the version
 ```
 
@@ -45,6 +47,20 @@ java -jar megatron-cli.jar --proxies my-proxies.txt "https://mega.nz/file/XXXX#Y
 
 `my-proxies.txt` has one proxy per line, for example `1.2.3.4:8080` or
 `socks5://user:pass@5.6.7.8:1080`.
+
+## Your network slows down while validating
+
+Validation checks up to 12,000 candidate proxies, 200 at a time. Most are dead, so most of those
+connections never get an answer, and home routers keep an entry for each one for a while. If other
+devices or browser tabs time out during validation, the router's connection table is full: check
+fewer proxies at once.
+
+```bash
+java -jar megatron-cli.jar --validate-workers 50 -o downloads "https://mega.nz/file/XXXX#YYYY"
+```
+
+Validation takes longer, but the rest of your network stays usable. The proxy cache
+(`--cache`, on by default) means later starts validate far fewer proxies.
 
 ## Verifying the jar
 
