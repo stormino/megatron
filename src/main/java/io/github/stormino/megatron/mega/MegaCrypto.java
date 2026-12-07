@@ -16,10 +16,17 @@ import java.util.Base64;
  * Mega cryptographic primitives. Pure helpers: no I/O, no global state.
  *
  * <p>Mega keys are handled as "a32" arrays: big-endian 32-bit words.
+ *
+ * <p><b>Cipher modes are dictated by Mega's protocol, not chosen here.</b> Node keys are wrapped
+ * with AES-ECB under the folder master key, attributes (names) are AES-CBC with an all-zero IV,
+ * and file contents are AES-CTR. Megatron only decrypts data Mega produced (the encrypt helpers
+ * exist to build test fixtures) and never uses these modes to protect data of its own. Static
+ * analysers flag ECB and the static IV; those findings are dismissed for this reason.
  */
 public final class MegaCrypto {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    /** Mega's attribute encryption uses AES-CBC with an all-zero IV (protocol requirement). */
     private static final byte[] ZERO_IV = new byte[16];
 
     private MegaCrypto() {
@@ -76,6 +83,7 @@ public final class MegaCrypto {
             return null;
         }
         try {
+            // Mega protocol: attributes are AES-CBC with a zero IV. Not a design choice; see class docs.
             Cipher cipher = Cipher.getInstance("AES/CBC/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(a32ToBytes(key), "AES"), new IvParameterSpec(ZERO_IV));
             String text = new String(cipher.doFinal(data), StandardCharsets.UTF_8);
@@ -105,6 +113,8 @@ public final class MegaCrypto {
             throw new IllegalArgumentException("Master key must be 4 words");
         }
         try {
+            // Mega protocol: node keys are wrapped block by block with AES-ECB under the master key.
+            // Each block is an independent random key, so ECB leaks no structure here.
             Cipher cipher = Cipher.getInstance("AES/ECB/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(a32ToBytes(master), "AES"));
             return bytesToA32(cipher.doFinal(a32ToBytes(encrypted)));
@@ -116,6 +126,7 @@ public final class MegaCrypto {
     /** Encrypts a key with a master key (inverse of {@link #decryptKey}); mainly useful for tests. */
     public static int[] encryptKey(int[] plain, int[] master) {
         try {
+            // Mirrors Mega's key wrapping (AES-ECB) to build test fixtures.
             Cipher cipher = Cipher.getInstance("AES/ECB/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(a32ToBytes(master), "AES"));
             return bytesToA32(cipher.doFinal(a32ToBytes(plain)));
@@ -130,6 +141,7 @@ public final class MegaCrypto {
         byte[] padded = new byte[(plain.length + 15) / 16 * 16];
         System.arraycopy(plain, 0, padded, 0, plain.length);
         try {
+            // Mirrors Mega's attribute encryption (AES-CBC, zero IV) to build test fixtures.
             Cipher cipher = Cipher.getInstance("AES/CBC/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(a32ToBytes(key), "AES"), new IvParameterSpec(ZERO_IV));
             return cipher.doFinal(padded);
