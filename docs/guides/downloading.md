@@ -95,7 +95,8 @@ control.cancel();   // the download ends with DownloadCancelledException
 
 While downloading, Megatron writes `<name>.part` and a small sidecar file that records which chunks
 are finished. If the process stops, the next download of the same link into the same directory
-picks up where it left off; at most one chunk is lost. Resume still works if you change the number
+picks up where it left off; at most the chunks that were in flight are fetched again. Within a
+run, a broken transfer resumes inside its chunk. Resume still works if you change the number
 of connections between runs.
 
 When the file is complete and its [integrity](../how-it-works.md#integrity) is verified, the

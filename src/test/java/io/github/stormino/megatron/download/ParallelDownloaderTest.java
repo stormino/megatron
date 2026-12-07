@@ -7,6 +7,8 @@ import io.github.stormino.megatron.mega.FolderExpanderTest;
 import io.github.stormino.megatron.mega.MegaApiException;
 import io.github.stormino.megatron.proxy.ProxyPool;
 import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.SocketPolicy;
+import okio.Buffer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -45,9 +49,13 @@ class ParallelDownloaderTest {
     }
 
     private Megatron.Builder megatron(int chunkAttempts, int fileAttempts) {
+        return megatron(chunkAttempts, fileAttempts, MIB);
+    }
+
+    private Megatron.Builder megatron(int chunkAttempts, int fileAttempts, long chunkSize) {
         DownloadSettings settings = DownloadSettings.builder()
                 .connectionsPerFile(3)
-                .chunkSize(MIB)
+                .chunkSize(chunkSize)
                 .chunkAttempts(chunkAttempts)
                 .maxFailedChunks(10)
                 .backoffMax(Duration.ZERO)
@@ -83,6 +91,131 @@ class ParallelDownloaderTest {
         }
         assertFalse(mega.downloadRequests.isEmpty());
         mega.downloadRequests.forEach(r -> assertFalse(r.has("ssl"), "unexpected ssl flag in " + r));
+    }
+
+    /**
+     * A 206 response that announces the whole requested range but delivers only {@code deliver}
+     * bytes from its start, then drops the connection: the client sees a broken transfer.
+     */
+    private static MockResponse truncated(FakeMega.StoredFile f, String range, int deliver) {
+        String[] se = range.substring("bytes=".length()).split("-");
+        int start = Integer.parseInt(se[0]);
+        int end = Integer.parseInt(se[1]);
+        return new MockResponse().setResponseCode(206)
+                .setHeader("Content-Range", "bytes " + start + "-" + end + "/" + f.cipher().length)
+                .setBody(new Buffer().write(f.cipher(), start, deliver))
+                .setHeader("Content-Length", end - start + 1)
+                .setSocketPolicy(SocketPolicy.DISCONNECT_AT_END);
+    }
+
+    @Test
+    void brokenAttemptResumesWhereItStopped() throws Exception {
+        var f = mega.addFile("ReSuMe", "resume.bin", 3 * MIB + 123, 11);
+        String chunk1 = "bytes=" + MIB + "-" + (2 * MIB - 1);
+        AtomicBoolean broke = new AtomicBoolean();
+        mega.cdnOverride = range -> chunk1.equals(range) && broke.compareAndSet(false, true)
+                ? truncated(f, range, 600_001) : null;
+        try (Megatron m = megatron(8, 1).build()) {
+            m.download(f.link(), dir);
+        }
+        assertTrue(broke.get());
+        // 600,001 bytes arrived: the retry restarts at the last AES block boundary, 600,000.
+        String resumed = "bytes=" + (MIB + 600_000) + "-" + (2 * MIB - 1);
+        assertTrue(mega.cdnRanges.contains(resumed), () -> "no resumed range in " + mega.cdnRanges);
+        assertFalse(mega.cdnRanges.contains(chunk1), "chunk 1 was fetched from its start again");
+        assertArrayEquals(f.plain(), Files.readAllBytes(dir.resolve("resume.bin")));
+    }
+
+    @Test
+    void attemptsThatMadeProgressAreNotCountedAsFailures() throws Exception {
+        // One 4 MiB chunk, only 2 attempts allowed, and 3 broken transfers that each deliver 1.25 MiB.
+        var f = mega.addFile("PrOgReSs", "progress.bin", 4 * MIB, 12);
+        AtomicInteger broken = new AtomicInteger();
+        mega.cdnOverride = range -> broken.getAndIncrement() < 3
+                ? truncated(f, range, MIB + MIB / 4) : null;
+        try (Megatron m = megatron(2, 1, 4L * MIB).build()) {
+            m.download(f.link(), dir);
+        }
+        assertTrue(broken.get() > 3, "the transfer should have been interrupted 3 times");
+        assertArrayEquals(f.plain(), Files.readAllBytes(dir.resolve("progress.bin")));
+    }
+
+    @Test
+    void slowLastResortProxyIsNotKilled() throws Exception {
+        var f = mega.addFile("SlOw", "slow.bin", MIB + MIB / 2, 13);
+        // Every CDN response trickles at 256 KiB/s, below the 512 KiB/s minimum set below.
+        mega.cdnOverride = range -> {
+            String[] se = range.substring("bytes=".length()).split("-");
+            int start = Integer.parseInt(se[0]);
+            int end = Integer.parseInt(se[1]);
+            return new MockResponse().setResponseCode(206)
+                    .setHeader("Content-Range", "bytes " + start + "-" + end + "/" + f.cipher().length)
+                    .setBody(new Buffer().write(f.cipher(), start, end - start + 1))
+                    .throttleBody(64 * 1024, 250, TimeUnit.MILLISECONDS);
+        };
+        DownloadSettings settings = DownloadSettings.builder()
+                .connectionsPerFile(1)
+                .chunkSize(MIB)
+                .chunkAttempts(1)
+                .minThroughputBps(512 * 1024)
+                .throughputGrace(Duration.ofMillis(300))
+                .throughputWindow(Duration.ofMillis(300))
+                .backoffMax(Duration.ZERO)
+                .minFreeDiskBytes(0)
+                .build();
+        AtomicInteger retries = new AtomicInteger();
+        DownloadListener listener = new DownloadListener() {
+            @Override
+            public void onChunkRetry(String url, int idx, int attempt, io.github.stormino.megatron.proxy.ProxyInfo p,
+                                     String reason) {
+                retries.incrementAndGet();
+            }
+        };
+        // A single proxy, so a single exit: there is nothing faster to switch to.
+        try (Megatron m = Megatron.builder()
+                .proxies(List.of(mega.proxies().get(0)))
+                .apiUrl(FakeMega.API)
+                .downloadSettings(settings)
+                .fileAttempts(1)
+                .build()) {
+            m.download(f.link(), dir, listener, new DownloadControl());
+        }
+        assertEquals(0, retries.get(), "the only proxy was killed for being slow");
+        assertArrayEquals(f.plain(), Files.readAllBytes(dir.resolve("slow.bin")));
+    }
+
+    @Test
+    void slowProxyIsStillReplacedWhenOtherExitsExist() throws Exception {
+        var f = mega.addFile("SlOw2", "slow2.bin", MIB + MIB / 2, 14);
+        mega.cdnOverride = range -> {
+            String[] se = range.substring("bytes=".length()).split("-");
+            int start = Integer.parseInt(se[0]);
+            int end = Integer.parseInt(se[1]);
+            return new MockResponse().setResponseCode(206)
+                    .setHeader("Content-Range", "bytes " + start + "-" + end + "/" + f.cipher().length)
+                    .setBody(new Buffer().write(f.cipher(), start, end - start + 1))
+                    .throttleBody(64 * 1024, 250, TimeUnit.MILLISECONDS);
+        };
+        DownloadSettings settings = DownloadSettings.builder()
+                .connectionsPerFile(1)
+                .chunkSize(MIB)
+                .chunkAttempts(1)
+                .minThroughputBps(512 * 1024)
+                .throughputGrace(Duration.ofMillis(300))
+                .throughputWindow(Duration.ofMillis(300))
+                .backoffMax(Duration.ZERO)
+                .minFreeDiskBytes(0)
+                .build();
+        // Four proxies, four exits: the watchdog keeps moving slow transfers elsewhere.
+        try (Megatron m = Megatron.builder()
+                .proxies(mega.proxies())
+                .apiUrl(FakeMega.API)
+                .downloadSettings(settings)
+                .fileAttempts(1)
+                .build()) {
+            DownloadException e = assertThrows(DownloadException.class, () -> m.download(f.link(), dir));
+            assertTrue(e.getMessage().contains("too slow"), e::getMessage);
+        }
     }
 
     @Test

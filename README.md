@@ -51,13 +51,16 @@ It is a port of the ideas in
 - **Integrity check.** Before the final rename, the file is checked against the meta-MAC that Mega
   embeds in every file key. On a mismatch, the corrupt data is discarded and the file is downloaded
   again. Turn it off with `DownloadSettings.Builder.verifyMac(false)`.
-- **Granular resume.** A sidecar file records which chunks are finished. A failure costs at most
-  one chunk, and resume still works if you change the number of connections between runs.
+- **Granular resume.** Within a run, a broken transfer resumes inside its chunk, so a failure costs
+  at most 15 bytes. Across runs, a sidecar file records which chunks are finished: a crash costs at
+  most the chunks in flight, and resume still works if you change the number of connections.
 - **Resilience:**
   - The `Retry-After` header is honoured.
   - 503 responses kill that proxy and fetch a fresh CDN URL.
   - On 429 the same proxy is retried after a pause.
-  - Each chunk attempt has a time budget and a minimum-speed watchdog.
+  - Each chunk attempt has a time budget and a minimum-speed watchdog. The watchdog spares the last
+    usable exit IP: a slow proxy is better than none.
+  - An attempt that delivered at least 1 MiB before failing does not use up an attempt.
   - Each file is retried as a whole a limited number of times.
 - **Control:** pause, resume and cancel, plus listener callbacks for progress, chunks and results.
 
