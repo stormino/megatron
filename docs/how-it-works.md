@@ -93,14 +93,17 @@ sequenceDiagram
 - **429** (too many IPs on one file) retries the same proxy after a growing pause.
 - **403/509** bench the proxy's exit IP.
 - Each chunk attempt has a time budget and a minimum-speed watchdog; slow attempts move to
-  another proxy.
+  another proxy. When no other exit IP is available, the watchdog leaves the slow proxy alone.
+- A broken attempt keeps what it delivered: the retry resumes inside the chunk. An attempt that
+  delivered at least 1 MiB does not use up one of the chunk's attempts.
 - Each file is retried as a whole a limited number of times, resuming every time.
 
 ## Resume
 
-A small sidecar file next to the `.part` records which chunks are complete. After a crash, a
-restart or a failed attempt, only missing chunks are fetched again, so a failure costs at most one
-chunk. Chunk boundaries do not depend on the number of connections, so you can change it between
+Within a run, a failed chunk attempt keeps the bytes it already decrypted and wrote: the retry
+asks only for the rest, from the last 16-byte AES block boundary, so at most 15 bytes are fetched
+twice. A small sidecar file next to the `.part` records which chunks are complete, so after a
+crash or restart only the missing chunks are fetched again. Chunk boundaries do not depend on the number of connections, so you can change it between
 runs.
 
 ## Integrity

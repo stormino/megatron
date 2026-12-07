@@ -64,8 +64,8 @@ It is a headless, embeddable port of the ideas in
 
     ---
 
-    Every file is checked against the meta-MAC in its key. A sidecar records finished chunks, so a
-    failure costs at most one chunk.
+    Every file is checked against the meta-MAC in its key. A broken transfer resumes inside its
+    chunk, and a sidecar records finished chunks across restarts.
 
 </div>
 

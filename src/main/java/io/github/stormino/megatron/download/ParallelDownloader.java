@@ -65,6 +65,9 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class ParallelDownloader {
 
     private static final Logger log = LoggerFactory.getLogger(ParallelDownloader.class);
+    /** A failed attempt that delivered at least this much of its chunk does not use up an attempt. */
+    static final long PROGRESS_CREDIT_BYTES = 1024 * 1024;
+
     private static final Set<Integer> RETRYABLE_API_CODES = Set.of(0, -3, -4, -6, -17, -18);
 
     private final ProxyPool pool;
@@ -380,6 +383,9 @@ public final class ParallelDownloader {
             int attempt = 0;
             Exception last = null;
             ProxyInfo sticky = null;
+            // Bytes of this chunk already decrypted and written by earlier attempts. A retry resumes
+            // from there (aligned down to the AES block), so a failure no longer discards them.
+            long chunkDone = 0;
             while (attempt < settings.chunkAttempts()) {
                 checkStop();
                 control.awaitIfPaused();
@@ -394,13 +400,20 @@ public final class ParallelDownloader {
                 }
                 listener.onChunkAttempt(url, ch.index(), attempt, proxy);
                 String currentUrl = cdnUrl;
-                long written = 0;
+                // AES-CTR can only restart on a 16-byte boundary: re-fetch the partial block.
+                long resume = chunkDone - chunkDone % 16;
+                bytesDone.addAndGet(-(chunkDone - resume));
+                chunkDone = resume;
+                if (resume > 0) {
+                    log.debug("Chunk {} resuming at byte {}/{}", ch.index(), resume, ch.length());
+                }
+                long written = resume;
                 long attemptStart = System.nanoTime();
                 try {
                     Request req = new Request.Builder()
                             .url(currentUrl)
                             .header("User-Agent", http.userAgent())
-                            .header("Range", "bytes=" + ch.start() + "-" + ch.end())
+                            .header("Range", "bytes=" + (ch.start() + resume) + "-" + ch.end())
                             .header("Accept-Encoding", "identity")
                             .build();
                     OkHttpClient client = http.forProxy(proxy, settings.connectTimeout(), settings.readTimeout());
@@ -439,10 +452,15 @@ public final class ParallelDownloader {
                         if (body == null) {
                             throw new IOException("empty body");
                         }
-                        if (code != 206 && body.contentLength() != ch.length()) {
+                        if (code != 206 && (resume > 0 || body.contentLength() != ch.length())) {
                             throw new IOException("proxy ignored the Range header (HTTP " + code + ")");
                         }
-                        Cipher cipher = MegaCrypto.ctrCipherAt(file.key(), ch.start());
+                        String contentRange = resp.header("Content-Range");
+                        if (code == 206 && contentRange != null
+                                && !contentRange.startsWith("bytes " + (ch.start() + resume) + "-")) {
+                            throw new IOException("unexpected Content-Range: " + contentRange);
+                        }
+                        Cipher cipher = MegaCrypto.ctrCipherAt(file.key(), ch.start() + resume);
                         try (FileChannel out = FileChannel.open(part, StandardOpenOption.WRITE);
                              InputStream in = body.byteStream()) {
                             byte[] buf = new byte[64 * 1024];
@@ -464,6 +482,7 @@ public final class ParallelDownloader {
                                     pos += out.write(bb, pos);
                                 }
                                 written += n;
+                                chunkDone = written;
                                 windowBytes += n;
                                 bytesDone.addAndGet(n);
                                 long now = System.nanoTime();
@@ -476,7 +495,9 @@ public final class ParallelDownloader {
                                 if (settings.minThroughputBps() > 0 && elapsed >= settings.throughputGrace().toNanos()
                                         && window >= settings.throughputWindow().toNanos()) {
                                     double bps = windowBytes / (window / 1e9);
-                                    if (bps < settings.minThroughputBps()) {
+                                    // With no other exit to switch to, a slow proxy is better than none:
+                                    // keep the transfer going instead of killing it.
+                                    if (bps < settings.minThroughputBps() && pool.size() > 1) {
                                         throw new IOException(String.format("too slow: %.0f KB/s < %d KB/s",
                                                 bps / 1024, settings.minThroughputBps() / 1024));
                                     }
@@ -493,21 +514,28 @@ public final class ParallelDownloader {
                     long millis = (System.nanoTime() - attemptStart) / 1_000_000;
                     pool.recordSuccess(proxy);
                     if (millis > 0) {
-                        pool.recordThroughput(proxy, written * 1000.0 / millis);
+                        pool.recordThroughput(proxy, (written - resume) * 1000.0 / millis);
                     }
                     listener.onChunkCompleted(url, ch.index(), written, proxy, millis);
                     return;
                 } catch (StopException e) {
-                    bytesDone.addAndGet(-written);
+                    // Partial chunks are not recorded in the sidecar: drop their bytes from progress.
+                    bytesDone.addAndGet(-chunkDone);
                     throw e;
                 } catch (Exception e) {
-                    bytesDone.addAndGet(-written);
                     last = e;
-                    log.debug("Chunk {} attempt {}/{} via {} failed: {}", ch.index(), attempt,
-                            settings.chunkAttempts(), proxy, e.toString());
-                    pool.penalize(proxy, false);
+                    long progressed = chunkDone - resume;
+                    log.debug("Chunk {} attempt {}/{} via {} failed after {} new bytes: {}", ch.index(), attempt,
+                            settings.chunkAttempts(), proxy, progressed, e.toString());
+                    if (progressed >= PROGRESS_CREDIT_BYTES) {
+                        // The proxy delivered data and the bytes are kept: neither the attempt nor the
+                        // proxy's score is charged. Progress is finite, so this cannot loop forever.
+                        attempt--;
+                    } else {
+                        pool.penalize(proxy, false);
+                    }
                     listener.onChunkRetry(url, ch.index(), attempt, proxy, String.valueOf(e.getMessage()));
-                    sleep(exponentialBackoff(attempt));
+                    sleep(exponentialBackoff(Math.max(1, attempt)));
                 }
             }
             throw new DownloadException("chunk " + ch.index() + " failed after " + settings.chunkAttempts()

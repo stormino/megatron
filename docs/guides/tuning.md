@@ -26,7 +26,7 @@ Megatron.builder()
 | `connectTimeout` | 10 s | TCP connect timeout per request. |
 | `readTimeout` | 30 s | Read timeout per request. |
 | `chunkMaxDuration` | 180 s | Time budget for one chunk attempt. |
-| `minThroughputBps` | 200 KiB/s | Speed watchdog: slower chunk attempts are aborted and retried elsewhere. `0` disables it. |
+| `minThroughputBps` | 200 KiB/s | Speed watchdog: slower chunk attempts are aborted and retried elsewhere, keeping the bytes already received. Not applied when no other exit IP is available. `0` disables it. |
 | `throughputGrace` | 15 s | Time before the watchdog starts judging an attempt. |
 | `throughputWindow` | 20 s | Window over which the watchdog measures speed. |
 | `backoffMax` | 8 s | Longest pause between chunk retries. |
