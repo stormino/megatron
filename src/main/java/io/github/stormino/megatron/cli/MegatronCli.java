@@ -27,6 +27,7 @@ public final class MegatronCli {
         Path proxyFile = null;
         DownloadSettings.Builder settings = DownloadSettings.builder();
         int parallelFiles = 1;
+        boolean httpsDownloads = true;
         List<String> urls = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -38,6 +39,7 @@ public final class MegatronCli {
                 case "--cache" -> cache = Path.of(args[++i]);
                 case "--no-cache" -> cache = null;
                 case "--direct-resolve" -> settings.resolveViaProxy(false);
+                case "--no-https" -> httpsDownloads = false;
                 case "-V", "--version" -> {
                     System.out.println("megatron " + Megatron.version());
                     return;
@@ -56,6 +58,7 @@ public final class MegatronCli {
         Megatron.Builder builder = Megatron.builder()
                 .downloadSettings(settings.build())
                 .maxConcurrentFiles(parallelFiles)
+                .httpsDownloads(httpsDownloads)
                 .cacheFile(cache)
                 .validationProgress((stage, done, total, alive) -> {
                     if (done % 100 == 0 || done == total) {
@@ -97,6 +100,7 @@ public final class MegatronCli {
                       --cache FILE       proxy cache file (default: megatron-proxy-cache.json)
                       --no-cache         do not read or write a proxy cache
                       --direct-resolve   resolve links without a proxy
+                      --no-https         download file data over plain HTTP (still encrypted)
                   -V, --version          print the version""");
     }
 

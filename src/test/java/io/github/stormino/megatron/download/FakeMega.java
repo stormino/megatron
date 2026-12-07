@@ -45,6 +45,8 @@ final class FakeMega extends Dispatcher implements AutoCloseable {
     /** Scripted CDN failures, consumed in order before normal responses. */
     final Queue<MockResponse> cdnScript = new ConcurrentLinkedQueue<>();
     final List<String> cdnRanges = new CopyOnWriteArrayList<>();
+    /** Every download-URL request ({@code a: g}) received, in order. */
+    final List<JsonNode> downloadRequests = new CopyOnWriteArrayList<>();
     volatile Function<String, MockResponse> cdnOverride = range -> null;
     volatile int cdnGeneration = 1;
 
@@ -121,6 +123,9 @@ final class FakeMega extends Dispatcher implements AutoCloseable {
             }
             out.add(listing);
             return new MockResponse().setBody(out.toString());
+        }
+        if (a.equals("g")) {
+            downloadRequests.add(payload);
         }
         String handle = payload.hasNonNull("p") ? payload.get("p").asText() : payload.path("n").asText();
         StoredFile f = files.get(handle);

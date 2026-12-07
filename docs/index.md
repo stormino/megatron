@@ -18,8 +18,8 @@ It is a headless, embeddable port of the ideas in
 !!! warning "Use it responsibly"
     Only download files you own or have the right to download. Using proxies to get around a
     service's limits may break its terms of use, and free public proxies are run by unknown third
-    parties. Mega payloads are end-to-end encrypted, so proxies only see ciphertext, but they do see
-    which CDN URLs you fetch.
+    parties. Mega payloads are end-to-end encrypted, and downloads go over HTTPS, so a proxy sees
+    only that you connect to Mega's storage hosts, not which file you fetch.
 
 ## Features
 

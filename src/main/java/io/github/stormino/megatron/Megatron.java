@@ -97,7 +97,8 @@ public final class Megatron implements AutoCloseable {
         this.refresher = harvester != null && b.refresherSettings != null
                 ? new PoolRefresher(pool, b.refresherSettings) : null;
         int apiAttempts = downloadSettings.resolveViaProxy() ? 2 : 5;
-        this.api = new MegaApiClient(http, b.apiUrl, Duration.ofSeconds(30), apiAttempts, () -> false);
+        this.api = new MegaApiClient(http, b.apiUrl, Duration.ofSeconds(30), apiAttempts, () -> false,
+                b.httpsDownloads);
         this.downloader = new ParallelDownloader(pool, http, api, downloadSettings);
     }
 
@@ -396,6 +397,7 @@ public final class Megatron implements AutoCloseable {
         private int maxFolderFiles = 500;
         private String userAgent = HttpClientFactory.DEFAULT_USER_AGENT;
         private String apiUrl = MegaApiClient.DEFAULT_API_URL;
+        private boolean httpsDownloads = true;
 
         /** Proxy lists to scrape (default: all built-in HTTP, SOCKS5 and SOCKS4 lists). */
         public Builder sources(List<ProxySource> sources) {
@@ -491,6 +493,18 @@ public final class Megatron implements AutoCloseable {
         /** Override of Mega's API endpoint (tests). */
         public Builder apiUrl(String apiUrl) {
             this.apiUrl = apiUrl;
+            return this;
+        }
+
+        /**
+         * Download file data over HTTPS (default) or plain HTTP. Contents are end-to-end encrypted
+         * and MAC-checked either way; HTTPS also hides which file is fetched from the proxies and
+         * the network, and turns tampering into an immediate, retried chunk failure. Every pooled
+         * proxy already passed an HTTPS check, so turn this off only for proxies that cannot tunnel
+         * to Mega's storage hosts.
+         */
+        public Builder httpsDownloads(boolean httpsDownloads) {
+            this.httpsDownloads = httpsDownloads;
             return this;
         }
 
