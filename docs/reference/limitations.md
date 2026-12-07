@@ -7,8 +7,9 @@
   pool of tens of proxies from 12,000 candidates. That was still enough for 165 MB at up to 7 MB/s.
   A small or slow pool on a given day is normal.
 - **Public links only.** Mega accounts, logins and private files are not supported.
-- **Proxies see what you fetch.** Payloads stay end-to-end encrypted, but a proxy can see which
-  CDN URLs you request.
+- **Proxies see that you use Mega.** Downloads go over HTTPS and payloads are end-to-end encrypted,
+  so a proxy sees only the Mega storage host and how much you download, not which file. With
+  `httpsDownloads(false)` it can also see the download URL, which identifies the file.
 
 !!! warning "Terms of use"
     Only download files you own or have the right to download. Using proxies to get around a

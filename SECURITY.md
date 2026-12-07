@@ -51,8 +51,9 @@ In scope, for example:
 
 Out of scope:
 
-- Free public proxies observing which Mega CDN URLs you fetch. This is inherent to using them and is
-  documented in the README. Payloads remain end-to-end encrypted.
+- Free public proxies observing that you connect to Mega and how much you download. This is
+  inherent to using them and is documented in the README. Downloads use HTTPS and payloads are
+  end-to-end encrypted; with `httpsDownloads(false)`, proxies can also see which file you fetch.
 - Mega rate limits, or Mega's terms of use.
 - Vulnerabilities in dependencies with no demonstrated impact on Megatron; Dependabot keeps those
   up to date.

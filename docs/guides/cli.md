@@ -23,6 +23,7 @@ usage: megatron [options] <mega link>...
       --cache FILE       proxy cache file (default: megatron-proxy-cache.json)
       --no-cache         do not read or write a proxy cache
       --direct-resolve   resolve links without a proxy
+      --no-https         download file data over plain HTTP (still encrypted)
   -V, --version          print the version
 ```
 

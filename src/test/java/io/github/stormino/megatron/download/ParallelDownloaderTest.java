@@ -66,6 +66,26 @@ class ParallelDownloaderTest {
     }
 
     @Test
+    void downloadUrlsAreRequestedOverHttpsByDefault() throws Exception {
+        var f = mega.addFile("HtTpS", "secure.bin", 2 * MIB + 5, 7);
+        try (Megatron m = megatron(8, 1).build()) {
+            m.download(f.link(), dir);
+        }
+        assertFalse(mega.downloadRequests.isEmpty());
+        mega.downloadRequests.forEach(r -> assertEquals(2, r.path("ssl").asInt(), "ssl flag in " + r));
+    }
+
+    @Test
+    void httpsDownloadsCanBeTurnedOff() throws Exception {
+        var f = mega.addFile("PlAiN", "plain.bin", 2 * MIB + 5, 8);
+        try (Megatron m = megatron(8, 1).httpsDownloads(false).build()) {
+            m.download(f.link(), dir);
+        }
+        assertFalse(mega.downloadRequests.isEmpty());
+        mega.downloadRequests.forEach(r -> assertFalse(r.has("ssl"), "unexpected ssl flag in " + r));
+    }
+
+    @Test
     void downloadsDecryptsAndSurvivesCdnErrors() throws Exception {
         var f = mega.addFile("HaNdLe", "movie.bin", 5 * MIB + 123, 1);
         mega.cdnScript.add(new MockResponse().setResponseCode(403).setHeader("Retry-After", "1"));
@@ -205,6 +225,9 @@ class ParallelDownloaderTest {
         assertArrayEquals(plains[3], Files.readAllBytes(dir.resolve("Share/A (2).TXT")));
         assertArrayEquals(plains[2], Files.readAllBytes(dir.resolve("Share/Sub/b.txt")));
         assertArrayEquals(plains[4], Files.readAllBytes(dir.resolve("Share/Sub/multi.bin")));
+        // Folder nodes are resolved with their own request form ("n" instead of "p"): HTTPS too.
+        assertTrue(mega.downloadRequests.stream().anyMatch(r -> r.has("n")));
+        mega.downloadRequests.forEach(r -> assertEquals(2, r.path("ssl").asInt(), "ssl flag in " + r));
     }
 
     @Test

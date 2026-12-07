@@ -62,6 +62,10 @@ The file is split into fixed-size chunks (32 MiB by default). Up to `connections
 fetched at the same time with HTTP Range requests, each through a different proxy and, where the
 pool allows, a different exit IP.
 
+Chunks are fetched over HTTPS by default (Megatron asks Mega for `https://` download URLs), so a
+proxy only sees which Mega storage host is contacted, and a proxy that tampers with the data breaks
+the TLS connection and the chunk is retried elsewhere. The meta-MAC check below still applies.
+
 Each chunk is decrypted as it streams in. AES-CTR lets decryption start at any offset, so chunks are
 independent and memory use stays constant whatever the file size. Decrypted bytes are written
 straight to their place in `<name>.part`.

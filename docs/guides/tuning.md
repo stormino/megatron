@@ -57,6 +57,7 @@ Megatron.builder()
 | `fileAttempts` | 3 | Whole-file attempts; each resumes the previous one. |
 | `maxFolderFiles` | 500 | Files taken from one folder link; `0` for no limit. |
 | `userAgent` | built-in | User agent for all requests. |
+| `httpsDownloads` | `true` | Fetch file data over HTTPS. `false` uses plain HTTP: contents stay encrypted and MAC-checked, but proxies can see which file you fetch. Every pooled proxy already passed an HTTPS check, so turn it off only for proxies that cannot reach Mega's storage hosts. |
 
 ## Tips
 

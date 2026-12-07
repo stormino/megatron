@@ -49,6 +49,7 @@ public final class MegaApiClient {
     private final Duration timeout;
     private final int maxAttempts;
     private final BooleanSupplier shouldAbort;
+    private final boolean httpsDownloads;
 
     public MegaApiClient(HttpClientFactory http) {
         this(http, DEFAULT_API_URL, Duration.ofSeconds(30), 5, () -> false);
@@ -59,25 +60,57 @@ public final class MegaApiClient {
      */
     public MegaApiClient(HttpClientFactory http, String apiUrl, Duration timeout, int maxAttempts,
                          BooleanSupplier shouldAbort) {
+        this(http, apiUrl, timeout, maxAttempts, shouldAbort, true);
+    }
+
+    /**
+     * @param shouldAbort    polled during back-off sleeps so a cancellation is not delayed by retries
+     * @param httpsDownloads ask Mega for HTTPS download URLs (see {@link #withHttpsDownloads})
+     */
+    public MegaApiClient(HttpClientFactory http, String apiUrl, Duration timeout, int maxAttempts,
+                         BooleanSupplier shouldAbort, boolean httpsDownloads) {
         this.http = http;
         this.apiUrl = apiUrl;
         this.timeout = timeout;
         this.maxAttempts = Math.max(1, maxAttempts);
         this.shouldAbort = shouldAbort == null ? () -> false : shouldAbort;
+        this.httpsDownloads = httpsDownloads;
     }
 
     public MegaApiClient withAbort(BooleanSupplier shouldAbort) {
-        return new MegaApiClient(http, apiUrl, timeout, maxAttempts, shouldAbort);
+        return new MegaApiClient(http, apiUrl, timeout, maxAttempts, shouldAbort, httpsDownloads);
     }
 
     /** Same client with a different number of attempts per call (network errors and EAGAIN). */
     public MegaApiClient withAttempts(int attempts) {
-        return new MegaApiClient(http, apiUrl, timeout, attempts, shouldAbort);
+        return new MegaApiClient(http, apiUrl, timeout, attempts, shouldAbort, httpsDownloads);
+    }
+
+    /**
+     * Same client, asking Mega for {@code https://} (default) or plain {@code http://} download URLs.
+     * File contents are end-to-end encrypted and MAC-checked either way; HTTPS also hides which file
+     * is fetched from the proxy and the network, and fails fast if a proxy tampers with the data.
+     */
+    public MegaApiClient withHttpsDownloads(boolean httpsDownloads) {
+        return new MegaApiClient(http, apiUrl, timeout, maxAttempts, shouldAbort, httpsDownloads);
+    }
+
+    public boolean httpsDownloads() {
+        return httpsDownloads;
+    }
+
+    /** A download-URL request ({@code a: g}); {@code ssl: 2} makes Mega return an HTTPS URL. */
+    private ObjectNode downloadRequest() {
+        ObjectNode payload = MAPPER.createObjectNode().put("a", "g").put("g", 1);
+        if (httpsDownloads) {
+            payload.put("ssl", 2);
+        }
+        return payload;
     }
 
     /** Same client with a different per-call timeout. */
     public MegaApiClient withTimeout(Duration timeout) {
-        return new MegaApiClient(http, apiUrl, timeout, maxAttempts, shouldAbort);
+        return new MegaApiClient(http, apiUrl, timeout, maxAttempts, shouldAbort, httpsDownloads);
     }
 
     /**
@@ -100,7 +133,7 @@ public final class MegaApiClient {
         } catch (IllegalArgumentException e) {
             throw new MegaApiException("Invalid file key in link: " + e.getMessage());
         }
-        ObjectNode payload = MAPPER.createObjectNode().put("a", "g").put("g", 1).put("p", link.handle());
+        ObjectNode payload = downloadRequest().put("p", link.handle());
         JsonNode resp = request(payload, Map.of(), proxy);
         String cdnUrl = resp.path("g").asText(null);
         if (cdnUrl == null || cdnUrl.isEmpty()) {
@@ -129,7 +162,7 @@ public final class MegaApiClient {
             throw new MegaApiException("Node key too short (" + raw.length + " words) for " + job.nodeHandle());
         }
         MegaCrypto.FileKey key = MegaCrypto.deriveFileKey(raw);
-        ObjectNode payload = MAPPER.createObjectNode().put("a", "g").put("g", 1).put("n", job.nodeHandle());
+        ObjectNode payload = downloadRequest().put("n", job.nodeHandle());
         JsonNode resp = request(payload, Map.of("n", job.folderId()), proxy);
         String cdnUrl = resp.path("g").asText(null);
         if (cdnUrl == null || cdnUrl.isEmpty()) {
