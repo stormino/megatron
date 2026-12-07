@@ -26,6 +26,7 @@ usage: megatron [options] <mega link>...
       --no-https         download file data over plain HTTP (still encrypted)
       --validate-workers N  proxies checked at once while validating (default: 200);
                          lower it if other traffic stalls during validation
+      --max-candidates N candidate proxies validated per refill (default: 12000)
   -V, --version          print the version
 ```
 
@@ -59,8 +60,13 @@ fewer proxies at once.
 java -jar megatron-cli.jar --validate-workers 50 -o downloads "https://mega.nz/file/XXXX#YYYY"
 ```
 
-Validation takes longer, but the rest of your network stays usable. The proxy cache
-(`--cache`, on by default) means later starts validate far fewer proxies.
+Validation takes longer: the first stage gives each candidate up to 4 seconds, so 12,000
+candidates take about 4 minutes at 200 workers and about 16 at 50. To keep it short, also check
+fewer candidates, e.g. `--validate-workers 50 --max-candidates 3000` (about 4 minutes), at the cost
+of finding fewer usable proxies.
+
+The proxy cache (`--cache`, on by default) means later starts begin with the proxies that worked
+last time. It is saved when the program ends, including when you stop it with Ctrl+C.
 
 ## Verifying the jar
 

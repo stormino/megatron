@@ -30,6 +30,7 @@ public final class MegatronCli {
         int parallelFiles = 1;
         boolean httpsDownloads = true;
         Integer validateWorkers = null;
+        Integer maxCandidates = null;
         List<String> urls = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -43,6 +44,7 @@ public final class MegatronCli {
                 case "--direct-resolve" -> settings.resolveViaProxy(false);
                 case "--no-https" -> httpsDownloads = false;
                 case "--validate-workers" -> validateWorkers = Integer.parseInt(args[++i]);
+                case "--max-candidates" -> maxCandidates = Integer.parseInt(args[++i]);
                 case "-V", "--version" -> {
                     System.out.println("megatron " + Megatron.version());
                     return;
@@ -70,14 +72,23 @@ public final class MegatronCli {
                         System.err.printf("\rvalidating [%s] %d/%d, %d ok      ", stage, done, total, alive);
                     }
                 });
+        if (maxCandidates != null) {
+            builder.maxCandidates(maxCandidates);
+        }
         if (proxyFile != null) {
             List<ProxyInfo> proxies = Files.readAllLines(proxyFile).stream()
                     .map(String::strip).filter(s -> !s.isEmpty() && !s.startsWith("#")).map(ProxyInfo::parse).toList();
             builder.proxies(proxies);
         }
         DownloadControl control = new DownloadControl();
-        Runtime.getRuntime().addShutdownHook(new Thread(control::cancel));
-        try (Megatron megatron = builder.build()) {
+        Megatron megatron = builder.build();
+        // Ctrl+C: stop the transfers and close here, so good proxies reach the cache file before the
+        // JVM exits (the try-with-resources below would usually not get to run).
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            control.cancel();
+            megatron.close();
+        }, "megatron-shutdown"));
+        try (megatron) {
             System.err.println("Preparing proxy pool...");
             megatron.warmUp();
             System.err.printf("%n%d proxies ready (%d distinct exit IPs)%n", megatron.pool().proxyCount(),
@@ -108,6 +119,7 @@ public final class MegatronCli {
                       --no-https         download file data over plain HTTP (still encrypted)
                       --validate-workers N  proxies checked at once while validating (default: 200);
                                          lower it if other traffic stalls during validation
+                      --max-candidates N candidate proxies validated per refill (default: 12000)
                   -V, --version          print the version""");
     }
 
