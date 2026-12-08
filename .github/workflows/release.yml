@@ -6,6 +6,7 @@ name: Release
 #   3. commits "Release X.Y.Z", tags vX.Y.Z, commits the next -SNAPSHOT version and pushes all of
 #      it to main in one atomic push
 #   4. creates the GitHub Release (notes + signed jars)
+#   5. asks javadoc.io for the new version's Javadoc, so it is available there right away
 #
 # main is protected by a ruleset (pull requests and passing checks required). The workflow pushes
 # with the RELEASE_DEPLOY_KEY deploy key, which the ruleset lets bypass those rules; nothing else
@@ -148,3 +149,22 @@ jobs:
             ASSETS+=("target/$f" "target/$f.asc")
           done
           gh release create "v$V" --verify-tag --generate-notes --title "Megatron $V" "${ASSETS[@]}"
+
+      # javadoc.io only fetches a version's Javadoc from Maven Central when it is first requested.
+      # Request it now (retrying while Central propagates). Best effort: the release is already done.
+      - name: Load the Javadoc on javadoc.io
+        continue-on-error: true
+        run: |
+          V=${{ steps.versions.outputs.version }}
+          URL="https://javadoc.io/doc/io.github.stormino/megatron/$V/index.html"
+          for i in $(seq 1 10); do
+            CODE=$(curl -sL -o /dev/null -w '%{http_code}' --max-time 60 "$URL" || true)
+            if [ "$CODE" = "200" ]; then
+              echo "javadoc.io serves $V: $URL"
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $CODE, retrying in 60s"
+            sleep 60
+          done
+          echo "::warning::javadoc.io did not serve $V yet; open $URL to load it"
+          exit 1
