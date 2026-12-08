@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/stormino/megatron/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stormino/megatron/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/stormino/megatron/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/stormino/megatron/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/stormino/megatron/badge)](https://scorecard.dev/viewer/?uri=github.com/stormino/megatron)
+[![OpenSSF Scorecard](https://img.shields.io/badge/OpenSSF_Scorecard-view_score-blue)](https://scorecard.dev/viewer/?uri=github.com/stormino/megatron)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17595/badge)](https://www.bestpractices.dev/projects/17595)
 [![Maven Central](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Fio%2Fgithub%2Fstormino%2Fmegatron%2Fmaven-metadata.xml&label=maven%20central)](https://central.sonatype.com/artifact/io.github.stormino/megatron)
 [![Javadoc](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Fio%2Fgithub%2Fstormino%2Fmegatron%2Fmaven-metadata.xml&label=javadoc)](https://javadoc.io/doc/io.github.stormino/megatron)
