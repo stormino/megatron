@@ -4,11 +4,11 @@
 [![CodeQL](https://github.com/stormino/megatron/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/stormino/megatron/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/stormino/megatron/badge)](https://scorecard.dev/viewer/?uri=github.com/stormino/megatron)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17595/badge)](https://www.bestpractices.dev/projects/17595)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.stormino/megatron)](https://central.sonatype.com/artifact/io.github.stormino/megatron)
-[![Javadoc](https://img.shields.io/maven-central/v/io.github.stormino/megatron?label=javadoc)](https://javadoc.io/doc/io.github.stormino/megatron)
+[![Maven Central](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Fio%2Fgithub%2Fstormino%2Fmegatron%2Fmaven-metadata.xml&label=maven%20central)](https://central.sonatype.com/artifact/io.github.stormino/megatron)
+[![Javadoc](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Fio%2Fgithub%2Fstormino%2Fmegatron%2Fmaven-metadata.xml&label=javadoc)](https://javadoc.io/doc/io.github.stormino/megatron)
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](https://openjdk.org/projects/jdk/21/)
 [![Docs](https://img.shields.io/badge/docs-stormino.github.io-blue)](https://stormino.github.io/megatron/)
-[![License: MIT](https://img.shields.io/github/license/stormino/megatron)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Java 21 library that downloads public **Mega.nz** files and folders through a rotating pool of
 free proxies. Each file is split into fixed-size chunks that are fetched in parallel, each one
