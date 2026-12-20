@@ -49,6 +49,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
+          cache-dependency-path: |
+            pom.xml
+            .mvn/maven.config
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4

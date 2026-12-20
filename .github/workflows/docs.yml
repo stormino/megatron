@@ -48,6 +48,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
+          cache-dependency-path: |
+            pom.xml
+            .mvn/maven.config
 
       - name: Install Zensical (hash-locked)
         run: |

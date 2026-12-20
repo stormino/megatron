@@ -22,6 +22,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
+          cache-dependency-path: |
+            pom.xml
+            .mvn/maven.config
           server-id: central
           server-username: CENTRAL_USERNAME
           server-password: CENTRAL_PASSWORD
