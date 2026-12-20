@@ -14,8 +14,40 @@ permissions:
   contents: read
 
 jobs:
+  # Fills a Maven cache for the fuzz jobs, so the matrix below doesn't make 8 parallel
+  # downloads from Maven Central (which answers 429). The cache key gets its own hash input
+  # (this file) because the default key is shared with the other workflows, and whichever
+  # of them saves it first (e.g. javadoc or compile only) leaves plugins the test phase needs out of it.
+  warm-cache:
+    name: Warm Maven cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        id: setup-java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            .github/workflows/fuzz.yml
+
+      # Replays the committed fuzz inputs (no JAZZER_FUZZ), which resolves every plugin and
+      # surefire provider of the test phase; the cache is saved when the job succeeds.
+      - name: Resolve test-phase dependencies
+        if: steps.setup-java.outputs.cache-hit != 'true'
+        run: mvn -B -ntp test
+
   fuzz:
     name: Fuzz ${{ matrix.target }}
+    needs: warm-cache
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -42,6 +74,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
+          cache-dependency-path: |
+            pom.xml
+            .github/workflows/fuzz.yml
 
       - name: Fuzz
         env:
