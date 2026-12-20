@@ -29,7 +29,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # The shared Maven cache (same key in codeql, docs, central-check, release) is immutable
+          # once saved, so only full builds (this job and release) save it; the others restore it
+          # read-only. Otherwise a compile- or javadoc-only run can save it first and leave out
+          # plugins this build then fetches from Maven Central on every run (and gets 429s).
           cache: maven
+          cache-dependency-path: |
+            pom.xml
+            .mvn/maven.config
 
       - name: Build, test and package (library + CLI jar)
         run: mvn -B -ntp -Pcli verify
@@ -68,6 +75,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
+          cache-dependency-path: |
+            pom.xml
+            .mvn/maven.config
           server-id: github
 
       - name: Deploy snapshot to GitHub Packages
