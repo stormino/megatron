@@ -41,6 +41,12 @@ jobs:
       - name: Build, test and package (library + CLI jar)
         run: mvn -B -ntp -Pcli verify
 
+      # Also resolve every plugin bound to the default lifecycle (maven-deploy-plugin included), so the
+      # cache this job saves already holds what the snapshot job below needs and that job doesn't
+      # download it from Maven Central on every run.
+      - name: Resolve remaining build plugins for the cache
+        run: mvn -B -ntp -q dependency:resolve-plugins
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -62,6 +68,8 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # A normal run takes well under a minute; fail fast instead of hanging on a stalled download.
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
@@ -85,7 +93,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION=$(mvn -B -q -ntp help:evaluate -Dexpression=project.version -DforceStdout)
+          # Read from the pom line the Release workflow manages, without maven-help-plugin (an extra
+          # download whose errors $(...) would swallow).
+          VERSION=$(sed -n 's|.*<version>\(.*\)</version><!-- project-version:.*|\1|p' pom.xml)
           if [[ "$VERSION" != *-SNAPSHOT ]]; then
             echo "::error::main must carry a -SNAPSHOT version, found $VERSION"
             exit 1
